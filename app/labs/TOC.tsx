@@ -16,6 +16,8 @@ const LINKS = [
   { id: "wd-toc-motto", label: "Veni, vidi, vici." },
   { href: "/", id: "wd-kambaz-link", label: "Kambaz", match: () => false },
   { href: "https://github.com/jinseo0904/webdev-client", id: "wd-github", label: "GitHub", match: () => false },
+  { href: "https://github.com/jinseo0904/webdev-server", id: "wd-github-node", label: "Node GitHub", match: () => false },
+  { href: "https://webdev-server-t3b1.onrender.com", id: "wd-server-link", label: "Server", match: () => false },
 ] as const;
 
 const activeStyle = {
