@@ -1,6 +1,7 @@
 import ModuleControlButtons from "./ModuleControlButtons";
 import { useModulesStore, CourseModule } from "@/app/(kambaz)/store/modulesStore";
 import Lesson from "./Lesson";
+import * as client from "../../client";
 
 export default function Module({
   module
@@ -8,6 +9,12 @@ export default function Module({
   module: CourseModule
 }) {
   const updateModule = useModulesStore((state) => state.updateModule);
+
+  const onUpdateModule = async (module: CourseModule) => {
+    const saved = await client.updateModule(module);
+    updateModule(saved);
+  };
+
   return (
     <li className="wd-module mb-5 overflow-hidden border border-neutral-400 p-0 text-xl">
       <div className="wd-title flex items-center justify-between bg-neutral-200 p-3 ps-2">
@@ -18,7 +25,7 @@ export default function Module({
             onChange={(e) => updateModule({ ...module, name: e.target.value })}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
-                updateModule({ ...module, editing: false });
+                onUpdateModule({ ...module, editing: false });
               }
             }}
           />

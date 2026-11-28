@@ -7,6 +7,7 @@ import {
   useAssignmentsStore,
   type Assignment,
 } from "../../../../store/assignmentsStore";
+import * as client from "../../../client";
 
 export default function AssignmentEditor() {
   const { cid, aid } = useParams();
@@ -28,11 +29,13 @@ export default function AssignmentEditor() {
     },
   );
 
-  const save = () => {
+  const save = async () => {
     if (existing) {
-      updateAssignment(assignment);
+      const saved = await client.updateAssignment(assignment);
+      updateAssignment(saved);
     } else {
-      addAssignment(assignment);
+      const created = await client.createAssignmentForCourse(cid as string, assignment);
+      addAssignment(created);
     }
     router.push(`/courses/${cid}/assignments`);
   };

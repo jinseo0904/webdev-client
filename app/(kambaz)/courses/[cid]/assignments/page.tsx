@@ -4,11 +4,22 @@ import { useParams, useRouter } from "next/navigation";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import AssignmentItem from "./AssignmentItem";
 import { useAssignmentsStore } from "../../../store/assignmentsStore";
+import * as client from "../../client";
+import { useEffect } from "react";
 
 export default function Assignments() {
-  const { cid } = useParams();
+  const { cid } = useParams<{ cid: string }>();
   const router = useRouter();
   const assignments = useAssignmentsStore((state) => state.assignments);
+  const setAssignments = useAssignmentsStore((state) => state.setAssignments);
+
+  useEffect(() => {
+    const load = async () => {
+      setAssignments(await client.findAssignmentsForCourse(cid));
+    };
+    load();
+  }, [cid, setAssignments]);
+
   return (
     <div id="wd-assignments">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -49,7 +60,6 @@ export default function Assignments() {
       </h3>
       <ul id="wd-assignment-list" className="m-0 list-none p-0">
         {assignments
-          .filter((assignment) => assignment.course === cid)
           .map((assignment) => (
             <AssignmentItem
               key={assignment._id}

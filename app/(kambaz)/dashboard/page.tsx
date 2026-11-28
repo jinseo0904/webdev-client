@@ -1,30 +1,84 @@
 "use client";
 import { useAccountContext } from "../account/AccountContext";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import CourseCard from "./CourseCard";
 import {
   emptyCourse,
   useCoursesStore,
   type Course,
 } from "../store/coursesStore";
+import * as client from "../courses/client";
+import * as enrollmentsClient from "../enrollments/client";
 import { useEnrollmentsStore } from "../store/enrollmentsStore";
 
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
-  const addCourse = useCoursesStore((state) => state.addCourse);
-  const updateCourse = useCoursesStore((state) => state.updateCourse);
+  const setCourses = useCoursesStore((state) => state.setCourses);
+  const setEnrollments = useEnrollmentsStore((state) => state.setEnrollments);
+  // const addCourse = useCoursesStore((state) => state.addCourse);
+  // const deleteCourse = useCoursesStore((state) => state.deleteCourse);
+  // const updateCourse = useCoursesStore((state) => state.updateCourse);
   const [course, setCourse] = useState<Course>(emptyCourse);
   const { currentUser } = useAccountContext();
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
+  // const enrollments = useEnrollmentsStore((state) => state.enrollments);
   const [showAllCourses, setShowAllCourses] = useState(false);
-  const visibleCourses = currentUser && !showAllCourses
-    ? courses.filter((c) =>
-      enrollments.some(
-        (enrollment) =>
-          enrollment.user === currentUser._id && enrollment.course === c._id,
-      ),
-    )
-    : courses;
+
+  // const visibleCourses = currentUser && !showAllCourses
+  //   ? courses.filter((c) =>
+  //     enrollments.some(
+  //       (enrollment) =>
+  //         enrollment.user === currentUser._id && enrollment.course === c._id,
+  //     ),
+  //   )
+  //   : courses;
+
+  async function loadCourses() {
+    try {
+      setCourses(await (showAllCourses ? client.fetchAllCourses() : client.findMyCourses()));
+      setEnrollments(await enrollmentsClient.findMyEnrollments());
+    } catch {
+      setCourses([]);
+      setEnrollments([]);
+    }
+  }
+
+  useEffect(() => {
+    let ignore = false;
+    (showAllCourses ? client.fetchAllCourses() : client.findMyCourses())
+      .then((data) => { if (!ignore) setCourses(data); })
+      .catch(() => { if (!ignore) setCourses([]); });
+
+    enrollmentsClient
+      .findMyEnrollments()
+      .then((data) => { if (!ignore) setEnrollments(data); })
+      .catch(() => { if (!ignore) setEnrollments([]); });
+    return () => { ignore = true; };
+  }, [currentUser, showAllCourses, setCourses, setEnrollments]);
+
+  async function addCourse() {
+    try {
+      await client.createCourse(course);
+      await loadCourses();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  async function updateCourse() {
+    try {
+      await client.updateCourse(course);
+      await loadCourses();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  async function deleteCourse(courseId: string) {
+    try {
+      await client.deleteCourse(courseId);
+      await loadCourses();
+    } catch (e) {
+      console.error(e);
+    }
+  }
 
   return (
     <div id="wd-dashboard">
@@ -57,7 +111,7 @@ export default function Dashboard() {
           type="button"
           className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
           id="wd-add-new-course-click"
-          onClick={() => addCourse(course)}
+          onClick={addCourse}
         >
           Add
         </button>
@@ -65,7 +119,7 @@ export default function Dashboard() {
           type="button"
           className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
           id="wd-update-course-click"
-          onClick={() => updateCourse(course)}
+          onClick={updateCourse}
         >
           Update
         </button>
@@ -105,17 +159,18 @@ export default function Dashboard() {
         id="wd-course-number"
       />
       <hr />
-      <h2 id="wd-dashboard-published">Published Courses ({visibleCourses.length})</h2>
+      <h2 id="wd-dashboard-published">Published Courses ({courses.length})</h2>
       <hr />
       <div
         id="wd-dashboard-courses"
         className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
       >
-        {visibleCourses.map((c) => (
+        {courses.map((c) => (
           <CourseCard
             key={c._id}
             course={c}
             onEdit={() => setCourse(c)}
+            onDelete={() => deleteCourse(c._id)}
           />
         ))}
       </div>
