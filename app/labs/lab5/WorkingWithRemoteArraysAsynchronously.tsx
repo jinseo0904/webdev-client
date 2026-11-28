@@ -5,27 +5,30 @@ import * as client from "./client";
 import { FaTrash } from "react-icons/fa6";
 import { FaPlusCircle, FaPencilAlt } from "react-icons/fa";
 import { TiDelete } from "react-icons/ti";
-
+type Todo = { id: number; title: string; completed: boolean; editing?: boolean };
+//error fix
+import axios from "axios";
 
 export default function WorkingWithRemoteArraysAsynchronously() {
-    const [todos, setTodos] = useState([]);
+    // Fixed, because otherwise Vercel deployment will crash.
+    const [todos, setTodos] = useState<Todo[]>([]);
     const fetchTodos = async () => {
         setTodos(await client.fetchTodos());
     };
-    const removeTodo = async (todo) => {
+    const removeTodo = async (todo: Todo) => {
         setTodos(await client.removeTodo(todo));
     };
     const createNewTodo = async () => {
         setTodos(await client.createNewTodo());
     };
 
-    const [errorMessage, setErrorMessage] = useState(null);
-    const deleteTodo = async (todo) => {
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const deleteTodo = async (todo: Todo) => {
         try {
             await client.deleteTodo(todo);
             setTodos(todos.filter((t) => t.id !== todo.id));
         } catch (error) {
-            setErrorMessage(error.response.data.message);
+            if (axios.isAxiosError(error)) setErrorMessage(error.response?.data.message);
         }
     };
 
@@ -39,15 +42,15 @@ export default function WorkingWithRemoteArraysAsynchronously() {
         setTodos([...todos, newTodo]);
     };
 
-    const editTodo = (todo) => {
+    const editTodo = (todo:Todo) => {
         setTodos(todos.map((t) => (t.id === todo.id ? { ...todo, editing: true } : t)));
     };
-    const updateTodo = async (todo) => {
+    const updateTodo = async (todo: Todo) => {
         try {
             await client.updateTodo(todo);
             setTodos(todos.map((t) => (t.id === todo.id ? todo : t)));
         } catch (error) {
-            setErrorMessage(error.response.data.message);
+            if (axios.isAxiosError(error)) setErrorMessage(error.response?.data.message);
         }
     };
 
