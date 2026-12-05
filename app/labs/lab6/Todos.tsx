@@ -15,8 +15,8 @@ export default function Todos() {
         setTodos(response.data);
     };
     const findCompletedTodos = async () => {
-        const response = await axios.get(TODOS_API);
-        setTodos(response.data.filter((t: Todo) => t.completed));
+        const response = await axios.get(`${TODOS_API}?completed=true`);
+        setTodos(response.data);
     };
     const createTodo = async () => {
         const response = await axios.post(TODOS_API, { title, completed: false });
