@@ -10,7 +10,7 @@ export default function Module({
 }) {
   const updateModule = useModulesStore((state) => state.updateModule);
 
-  const onUpdateModule = async (module: CourseModule) => {
+  const onUpdateModule = async (module) => {
     const saved = await client.updateModule(module);
     updateModule(saved);
   };

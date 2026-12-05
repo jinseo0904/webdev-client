@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import * as db from "../../database";
 import { useAccountContext } from "../AccountContext";
+import * as enrollmentsClient from "../../enrollments/client";
+import { useEnrollmentsStore } from "../../store/enrollmentsStore";
 import * as client from "../client";
 
 export default function Signin() {
@@ -14,6 +15,7 @@ export default function Signin() {
   });
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
+  const setEnrollments = useEnrollmentsStore((state) => state.setEnrollments);
 
   // const signin = () => {
   //   const user = db.users.find(
@@ -30,6 +32,7 @@ export default function Signin() {
     const user = await client.signin(credentials);
     if (!user) return;
     setCurrentUser(user);
+    setEnrollments(await enrollmentsClient.findMyEnrollments());
     router.push("/dashboard");
   };
 

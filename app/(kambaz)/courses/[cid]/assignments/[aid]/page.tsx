@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -10,11 +10,13 @@ import {
 import * as client from "../../../client";
 
 export default function AssignmentEditor() {
-  const { cid, aid } = useParams();
+  const { cid, aid } = useParams<{ cid: string, aid:string }>();
   const router = useRouter();
   const assignments = useAssignmentsStore((state) => state.assignments);
   const addAssignment = useAssignmentsStore((state) => state.addAssignment);
   const updateAssignment = useAssignmentsStore((state) => state.updateAssignment);
+  const setAssignments = useAssignmentsStore((state) => state.setAssignments);
+
   const existing = assignments.find((a) => a._id === aid);
   const [assignment, setAssignment] = useState<Assignment>(
     existing ?? {
@@ -29,13 +31,26 @@ export default function AssignmentEditor() {
     },
   );
 
-  const save = async () => {
+ useEffect(() => {
+     const load = async () => {
+       setAssignments(await client.findAssignmentsForCourse(cid));
+     };
+     load();
+   }, [cid, setAssignments]);
+
+   useEffect(() => {
     if (existing) {
-      const saved = await client.updateAssignment(assignment);
-      updateAssignment(saved);
-    } else {
+      setAssignment(existing);
+    }
+   }, [existing]);
+
+  const save = async () => {
+    if (aid === "new") {
       const created = await client.createAssignmentForCourse(cid as string, assignment);
       addAssignment(created);
+    } else {
+      await client.updateAssignment(assignment);
+      updateAssignment(assignment);
     }
     router.push(`/courses/${cid}/assignments`);
   };

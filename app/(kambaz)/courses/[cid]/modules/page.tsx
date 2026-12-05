@@ -12,15 +12,12 @@ export default function Modules() {
   const modules = useModulesStore((state) => state.modules);
   const setModules = useModulesStore((state) => state.setModules);
 
+  const load = async () => {
+    setModules(await client.findModulesForCourse(cid));
+  };
   useEffect(() => {
-    let ignore = false;
-    setModules([]);
-    client
-      .findModulesForCourse(cid)
-      .then((data) => { if (!ignore) setModules(data); })
-      .catch(() => { if (!ignore) setModules([]); });
-    return () => { ignore = true; };
-  }, [cid, setModules]);
+    load();
+  }, [cid]);
 
   return (
     <div>

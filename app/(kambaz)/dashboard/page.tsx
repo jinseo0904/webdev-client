@@ -1,84 +1,91 @@
 "use client";
-import { useAccountContext } from "../account/AccountContext";
-import { useState, useEffect } from "react";
+
+import { useEffect, useState } from "react";
 import CourseCard from "./CourseCard";
 import {
   emptyCourse,
   useCoursesStore,
   type Course,
 } from "../store/coursesStore";
+import { useAccountContext } from "../account/AccountContext";
 import * as client from "../courses/client";
-import * as enrollmentsClient from "../enrollments/client";
-import { useEnrollmentsStore } from "../store/enrollmentsStore";
+
+// Fetches the courses to list plus the ids of the courses the current user is
+// enrolled in (CourseCard uses those to pick Enroll vs Unenroll).
+async function fetchDashboard(signedIn: boolean, showAllCourses: boolean) {
+  const mine: Course[] = signedIn ? await client.findMyCourses() : [];
+  const courses: Course[] = showAllCourses
+    ? await client.fetchAllCourses()
+    : mine;
+  return { courses, enrolledIds: mine.map((c) => c._id) };
+}
 
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
   const setCourses = useCoursesStore((state) => state.setCourses);
-  const setEnrollments = useEnrollmentsStore((state) => state.setEnrollments);
-  // const addCourse = useCoursesStore((state) => state.addCourse);
-  // const deleteCourse = useCoursesStore((state) => state.deleteCourse);
-  // const updateCourse = useCoursesStore((state) => state.updateCourse);
   const [course, setCourse] = useState<Course>(emptyCourse);
-  const { currentUser } = useAccountContext();
-  // const enrollments = useEnrollmentsStore((state) => state.enrollments);
+  const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
   const [showAllCourses, setShowAllCourses] = useState(false);
+  const { currentUser } = useAccountContext();
 
-  // const visibleCourses = currentUser && !showAllCourses
-  //   ? courses.filter((c) =>
-  //     enrollments.some(
-  //       (enrollment) =>
-  //         enrollment.user === currentUser._id && enrollment.course === c._id,
-  //     ),
-  //   )
-  //   : courses;
-
-  async function loadCourses() {
+  // Called after add/update/delete/enroll/unenroll to refetch courses.
+  const reload = async () => {
     try {
-      setCourses(await (showAllCourses ? client.fetchAllCourses() : client.findMyCourses()));
-      setEnrollments(await enrollmentsClient.findMyEnrollments());
-    } catch {
+      const data = await fetchDashboard(!!currentUser, showAllCourses);
+      setCourses(data.courses);
+      setEnrolledIds(data.enrolledIds);
+    } catch (e) {
+      console.error(e);
       setCourses([]);
-      setEnrollments([]);
+      setEnrolledIds([]);
     }
-  }
+  };
 
   useEffect(() => {
     let ignore = false;
-    (showAllCourses ? client.fetchAllCourses() : client.findMyCourses())
-      .then((data) => { if (!ignore) setCourses(data); })
-      .catch(() => { if (!ignore) setCourses([]); });
+    fetchDashboard(!!currentUser, showAllCourses)
+      .then((data) => {
+        if (ignore) return;
+        setCourses(data.courses);
+        setEnrolledIds(data.enrolledIds);
+      })
+      .catch((e) => {
+        console.error(e);
+        if (ignore) return;
+        setCourses([]);
+        setEnrolledIds([]);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [currentUser, showAllCourses, setCourses]);
 
-    enrollmentsClient
-      .findMyEnrollments()
-      .then((data) => { if (!ignore) setEnrollments(data); })
-      .catch(() => { if (!ignore) setEnrollments([]); });
-    return () => { ignore = true; };
-  }, [currentUser, showAllCourses, setCourses, setEnrollments]);
-
-  async function addCourse() {
+  const onAddCourse = async () => {
     try {
       await client.createCourse(course);
-      await loadCourses();
+      await reload();
     } catch (e) {
       console.error(e);
     }
-  }
-  async function updateCourse() {
+  };
+
+  const onUpdateCourse = async () => {
     try {
       await client.updateCourse(course);
-      await loadCourses();
+      await reload();
     } catch (e) {
       console.error(e);
     }
-  }
-  async function deleteCourse(courseId: string) {
+  };
+
+  const onDeleteCourse = async (courseId: string) => {
     try {
       await client.deleteCourse(courseId);
-      await loadCourses();
+      await reload();
     } catch (e) {
       console.error(e);
     }
-  }
+  };
 
   return (
     <div id="wd-dashboard">
@@ -111,7 +118,7 @@ export default function Dashboard() {
           type="button"
           className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
           id="wd-add-new-course-click"
-          onClick={addCourse}
+          onClick={onAddCourse}
         >
           Add
         </button>
@@ -119,7 +126,7 @@ export default function Dashboard() {
           type="button"
           className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
           id="wd-update-course-click"
-          onClick={updateCourse}
+          onClick={onUpdateCourse}
         >
           Update
         </button>
@@ -169,8 +176,10 @@ export default function Dashboard() {
           <CourseCard
             key={c._id}
             course={c}
+            enrolledIds={enrolledIds}
+            onChange={reload}
             onEdit={() => setCourse(c)}
-            onDelete={() => deleteCourse(c._id)}
+            onDelete={() => onDeleteCourse(c._id)}
           />
         ))}
       </div>
