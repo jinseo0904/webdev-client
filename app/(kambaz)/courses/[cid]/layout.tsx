@@ -25,6 +25,12 @@ export default function CoursesLayout({
     (enrollment) =>
       enrollment.user === currentUser?._id && enrollment.course === courseId,
   );
+
+  // kick anonymous users out of Pazza if they're not logged in
+  if (!currentUser) {
+    redirect("/account/signin");
+  }
+
   if (currentUser && !enrolled) {
     redirect("/dashboard");
   }
