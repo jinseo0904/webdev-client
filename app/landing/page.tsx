@@ -13,17 +13,17 @@ export default function Landing() {
           </Link>
         </li>
         <li>
-          <a id="wd-landing-placeholder-1" href="#">
+          <a id="wd-landing-placeholder-1" href="https://github.com/jinseo0904/webdev-client/tree/final-project">
             GitHub repository to the front-end project
           </a>
         </li>
         <li>
-          <a id="wd-landing-placeholder-2" href="#">
+          <a id="wd-landing-placeholder-2" href="https://github.com/jinseo0904/webdev-server/tree/final-project">
             GitHub repository to the back-end project
           </a>
         </li>
         <li>
-          <a id="wd-landing-placeholder-3" href="#">
+          <a id="wd-landing-placeholder-3" href="https://webdev-server-final-project.onrender.com">
             Render server live deployment link
           </a>
         </li>
