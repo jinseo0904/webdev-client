@@ -1,0 +1,41 @@
+#wd-pazza {
+  --pazza-blue: #2c5da8;
+  --pazza-blue-dark: #214a8b;
+  --pazza-blue-darker: #173a72;
+  --pazza-blue-light: #dce6f5;
+  --pazza-blue-lighter: #edf2fa;
+  --pazza-student: #8cc152;
+  --pazza-student-bg: #f5fbf2;
+  --pazza-instructor: #f0ad4e;
+  --pazza-instructor-bg: #fdf9f0;
+  --pazza-unanswered: #fce4e4;
+  --pazza-unanswered-hover: #f9d6d6;
+}
+
+@layer utilities {
+  :where(#wd-pazza) a {
+    color: inherit;
+    text-decoration: none;
+  }
+  :where(#wd-pazza) button {
+    background-color: transparent;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  :where(#wd-pazza) button:disabled {
+    cursor: default;
+  }
+}
+
+.pazza-html.ql-editor {
+  padding: 0;
+  height: auto;
+  overflow-y: visible;
+}
+
+.pazza-editor .ql-editor {
+  min-height: 10rem;
+}
